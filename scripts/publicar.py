@@ -131,6 +131,18 @@ def publicar(pasta, token, uid, base):
 def main():
     args = sys.argv[1:]
     forcar = args[args.index("--pasta") + 1] if "--pasta" in args else None
+    if "--verificar" in args:
+        token = os.environ.get("IG_TOKEN", "").strip()
+        if not token:
+            raise SystemExit("Falta o segredo IG_TOKEN.")
+        uid = descobrir_usuario(token)
+        h = host(token)
+        perfil = chamar("GET", f"{h}/{uid}", {"fields": "username,media_count"}, token)
+        print(f"Token OK: @{perfil.get('username')} com {perfil.get('media_count')} publicações.")
+        midias = chamar("GET", f"{h}/{uid}/media", {"fields": "timestamp,media_type,caption", "limit": "50"}, token)
+        for m in midias.get("data", []):
+            print(m.get("timestamp", "")[:10], m.get("media_type"), (m.get("caption") or "").split("\n")[0][:70])
+        return
     pasta = proximo(forcar)
     if not pasta:
         print("Nada para publicar hoje.")

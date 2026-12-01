@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       pasta:
-        description: "Publicar uma pasta específica agora (opcional)"
+        description: "Publicar uma pasta agora (opcional). Escreva verificar para só testar o token."
         required: false
 
 permissions:
@@ -30,7 +30,9 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           MEDIA_BASE: ${{ vars.MEDIA_BASE }}
         run: |
-          if [ -n "${{ github.event.inputs.pasta }}" ]; then
+          if [ "${{ github.event.inputs.pasta }}" = "verificar" ]; then
+            python scripts/publicar.py --verificar
+          elif [ -n "${{ github.event.inputs.pasta }}" ]; then
             python scripts/publicar.py --pasta "${{ github.event.inputs.pasta }}"
           else
             python scripts/publicar.py
