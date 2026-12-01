@@ -1,0 +1,44 @@
+name: Publicar no Instagram
+
+on:
+  schedule:
+    - cron: "0 15 * * *"   # 12h no horário de Brasília, todo dia (o script só posta se tiver post com data de hoje ou atrasado)
+  workflow_dispatch:
+    inputs:
+      pasta:
+        description: "Publicar uma pasta específica agora (opcional)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Publicar o próximo post
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          MEDIA_BASE: ${{ vars.MEDIA_BASE }}
+        run: |
+          if [ -n "${{ github.event.inputs.pasta }}" ]; then
+            python scripts/publicar.py --pasta "${{ github.event.inputs.pasta }}"
+          else
+            python scripts/publicar.py
+          fi
+      - name: Registrar o que foi publicado
+        run: |
+          git config user.name "toldo-robo"
+          git config user.email "actions@users.noreply.github.com"
+          python scripts/gerar-pagina.py
+          git add publicados.json index.html 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "publicado: $(date +%F)" && git push)
