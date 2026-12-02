@@ -2,7 +2,8 @@ name: Publicar no Instagram
 
 on:
   schedule:
-    - cron: "0 15 * * *"   # 12h no horário de Brasília, todo dia (o script só posta se tiver post com data de hoje ou atrasado)
+    - cron: "0 15 * * *"   # 12h de Brasília: post do feed do dia
+    - cron: "0 21 * * *"   # 18h de Brasília: story do dia
   workflow_dispatch:
     inputs:
       pasta:
@@ -34,8 +35,10 @@ jobs:
             python scripts/publicar.py --verificar
           elif [ -n "${{ github.event.inputs.pasta }}" ]; then
             python scripts/publicar.py --pasta "${{ github.event.inputs.pasta }}"
+          elif [ "${{ github.event.schedule }}" = "0 21 * * *" ]; then
+            python scripts/publicar.py --so story
           else
-            python scripts/publicar.py
+            python scripts/publicar.py --so feed
           fi
       - name: Registrar o que foi publicado
         run: |

@@ -34,7 +34,7 @@ header{{display:flex;gap:10px;align-items:center;margin-bottom:12px}}.t{{font-si
 video{{height:420px;max-width:100%;border-radius:12px;background:#000}}pre{{white-space:pre-wrap;font:inherit;background:#faf7f0;padding:12px;border-radius:10px}}
 summary{{cursor:pointer;margin-top:10px;font-weight:600}}small{{opacity:.45}}
 </style></head><body><main><h1>Fila de posts do @toldosites</h1>
-<p class="s">Um post por dia útil, às 12h. Para tirar ou mudar um post, peça ao Claude.</p>
+<p class="s">Feed todo dia às 12h e story às 18h (horário de Brasília). Para tirar ou mudar um post, peça ao Claude.</p>
 {"".join(cards)}</main></body></html>
 ''')
 print("index.html ok")

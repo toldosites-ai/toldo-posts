@@ -3,7 +3,7 @@
 
 Fila: fila/AAAA-MM-DD-nome/post.json
   {"tipo": "carrossel" | "imagem" | "reel",
-   "legenda": "...",
+   "legenda": "...",          # story: sem legenda (a API não aceita)
    "arquivos": ["slide-1.png", ...]   # carrossel/imagem: imagens; reel: ["video.mp4"]
    "capa": "capa.png"}                 # só reel, opcional
 
@@ -13,7 +13,7 @@ Segredos (GitHub > Settings > Secrets > Actions):
   IG_USER_ID  opcional; se faltar, o script descobre pelo token
 Variável:
   MEDIA_BASE  ex.: https://usuario.github.io/toldo-posts
-Uso: python scripts/publicar.py [--dry-run] [--pasta NOME]
+Uso: python scripts/publicar.py [--dry-run] [--pasta NOME] [--so feed|story]
 """
 import datetime as dt
 import json
@@ -81,7 +81,11 @@ def publicados():
     return json.loads(LOG.read_text()) if LOG.exists() else []
 
 
-def proximo(forcar=None):
+def eh_story(pasta):
+    return json.loads((pasta / "post.json").read_text())["tipo"] == "story"
+
+
+def proximo(forcar=None, so=None):
     feitos = {p["pasta"] for p in publicados()}
     hoje = dt.datetime.now(FUSO).date().isoformat()
     for pasta in sorted(p for p in FILA.iterdir() if (p / "post.json").exists()):
@@ -90,6 +94,8 @@ def proximo(forcar=None):
         if pasta.name in feitos:
             continue
         if not forcar and pasta.name[:10] > hoje:
+            continue
+        if so and not forcar and (so == "story") != eh_story(pasta):
             continue
         return pasta
     return None
@@ -105,6 +111,10 @@ def publicar(pasta, token, uid, base):
     tipo = post["tipo"]
     if tipo == "imagem":
         cid = chamar("POST", f"{h}/{uid}/media", {"image_url": url(post["arquivos"][0]), "caption": post["legenda"]}, token)["id"]
+    elif tipo == "story":
+        arq = post["arquivos"][0]
+        chave = "video_url" if arq.endswith(".mp4") else "image_url"
+        cid = chamar("POST", f"{h}/{uid}/media", {"media_type": "STORIES", chave: url(arq)}, token)["id"]
     elif tipo == "reel":
         p = {"media_type": "REELS", "video_url": url(post["arquivos"][0]), "caption": post["legenda"], "share_to_feed": "true"}
         if post.get("capa"):
@@ -143,7 +153,8 @@ def main():
         for m in midias.get("data", []):
             print(m.get("timestamp", "")[:10], m.get("media_type"), (m.get("caption") or "").split("\n")[0][:70])
         return
-    pasta = proximo(forcar)
+    so = args[args.index("--so") + 1] if "--so" in args else None
+    pasta = proximo(forcar, so)
     if not pasta:
         print("Nada para publicar hoje.")
         return
